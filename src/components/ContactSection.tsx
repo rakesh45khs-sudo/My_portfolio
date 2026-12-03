@@ -6,9 +6,10 @@ import { isSafeLink } from '../utils/url';
 
 interface ContactSectionProps {
   profile: PortfolioProfile;
+  hasBackendApi?: boolean;
 }
 
-export const ContactSection: React.FC<ContactSectionProps> = ({ profile }) => {
+export const ContactSection: React.FC<ContactSectionProps> = ({ profile, hasBackendApi = true }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -26,6 +27,18 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ profile }) => {
     } catch {
       // Fallback ignored
     }
+  };
+
+  const openMailClientFallback = () => {
+    const mailSubject = encodeURIComponent(`[Portfolio] ${subject.trim()}`);
+    const mailBody = encodeURIComponent(
+      `From: ${name.trim()} (${email.trim()})\n\n${message.trim()}`,
+    );
+    window.location.href = `mailto:${profile.email}?subject=${mailSubject}&body=${mailBody}`;
+    setStatus({
+      type: 'success',
+      text: `Opening your email client to send directly to ${profile.email}.`,
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,6 +62,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ profile }) => {
       return;
     }
 
+    if (!hasBackendApi) {
+      openMailClientFallback();
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/contact', {
@@ -62,6 +80,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ profile }) => {
           company: honeypot,
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        openMailClientFallback();
+        return;
+      }
       const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
         setStatus({ type: 'error', text: data.error || 'Could not send message. Please try again.' });
@@ -76,7 +99,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ profile }) => {
         setMessage('');
       }
     } catch {
-      setStatus({ type: 'error', text: 'Network error while sending message. Please try again.' });
+      openMailClientFallback();
     } finally {
       setSubmitting(false);
     }

@@ -5,7 +5,9 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const isGhPages = process.env.GITHUB_PAGES === 'true';
   return {
+    base: isGhPages ? './' : '/',
     plugins: [
       react(),
       tailwindcss(),
@@ -24,6 +26,9 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (isGhPages && fs.existsSync(path.resolve(distDir, 'index.html'))) {
+            fs.copyFileSync(path.resolve(distDir, 'index.html'), path.resolve(distDir, '404.html'));
           }
         },
       },

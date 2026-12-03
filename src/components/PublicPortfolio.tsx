@@ -14,6 +14,7 @@ import { SkillsSection } from './SkillsSection';
 
 interface PublicPortfolioProps {
   portfolio: PortfolioData;
+  hasBackendApi?: boolean;
   isPreviewBanner?: boolean;
   isAuthenticatedOwner?: boolean;
   onOpenOwner?: () => void;
@@ -21,6 +22,7 @@ interface PublicPortfolioProps {
 
 export const PublicPortfolio: React.FC<PublicPortfolioProps> = ({
   portfolio,
+  hasBackendApi = true,
   isPreviewBanner = false,
   isAuthenticatedOwner = false,
   onOpenOwner,
@@ -78,8 +80,8 @@ export const PublicPortfolio: React.FC<PublicPortfolioProps> = ({
         {visibility.projects && <ProjectsSection projects={portfolio.projects} />}
         {visibility.education && <EducationSection education={portfolio.education} />}
         {visibility.certificates && <CertificatesSection certificates={portfolio.certificates} />}
-        {visibility.resume && <ResumeSection portfolio={portfolio} />}
-        {visibility.contact && <ContactSection profile={portfolio.profile} />}
+        {visibility.resume && <ResumeSection portfolio={portfolio} hasBackendApi={hasBackendApi} />}
+        {visibility.contact && <ContactSection profile={portfolio.profile} hasBackendApi={hasBackendApi} />}
       </main>
 
       <Footer

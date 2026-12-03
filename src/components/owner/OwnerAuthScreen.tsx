@@ -4,12 +4,14 @@ import type { OwnerAuthStatus } from '../../types/portfolio';
 
 interface OwnerAuthScreenProps {
   authStatus: OwnerAuthStatus;
+  hasBackendApi?: boolean;
   onAuthenticated: (token: string) => void;
   onBackToPortfolio: () => void;
 }
 
 export const OwnerAuthScreen: React.FC<OwnerAuthScreenProps> = ({
   authStatus,
+  hasBackendApi = true,
   onAuthenticated,
   onBackToPortfolio,
 }) => {
@@ -85,11 +87,18 @@ export const OwnerAuthScreen: React.FC<OwnerAuthScreenProps> = ({
         </div>
 
         <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-          {authStatus.setupRequired
-            ? 'One-time owner setup: create your private password to lock and manage your portfolio dashboard. Public registration is disabled.'
-            : 'Authenticate to edit portfolio content, upload media or certificates, customize theme colors, and publish changes.'}
+          {!hasBackendApi
+            ? 'This site is running in static mode (such as GitHub Pages). Owner authentication and live CMS edits require running the full-stack server.'
+            : authStatus.setupRequired
+              ? 'One-time owner setup: create your private password to lock and manage your portfolio dashboard. Public registration is disabled.'
+              : 'Authenticate to edit portfolio content, upload media or certificates, customize theme colors, and publish changes.'}
         </p>
 
+        {!hasBackendApi ? (
+          <div className="mt-6 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+            To edit portfolio content and push updates to GitHub Pages, run the app locally with <code className="font-mono font-semibold">npm run dev</code> or edit <code className="font-mono font-semibold">src/data/defaultPortfolio.ts</code> and push to your repository.
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label htmlFor="owner-password" className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
@@ -149,6 +158,7 @@ export const OwnerAuthScreen: React.FC<OwnerAuthScreenProps> = ({
                 : 'Sign In to Dashboard'}
           </button>
         </form>
+        )}
       </div>
     </div>
   );

@@ -2,17 +2,26 @@ import { Download, ExternalLink, FileText } from 'lucide-react';
 import { motion } from 'motion/react';
 import React, { useState } from 'react';
 import type { PortfolioData } from '../types/portfolio';
+import { withBase } from '../utils/url';
 
 interface ResumeSectionProps {
   portfolio: PortfolioData;
+  hasBackendApi?: boolean;
 }
 
-export const ResumeSection: React.FC<ResumeSectionProps> = ({ portfolio }) => {
+export const ResumeSection: React.FC<ResumeSectionProps> = ({ portfolio, hasBackendApi = true }) => {
   const [viewMode, setViewMode] = useState<'summary' | 'pdf'>('summary');
   const { profile, education, skills } = portfolio;
 
   const techSkills = skills.filter((s) => s.category !== 'Soft Skills');
   const softSkills = skills.filter((s) => s.category === 'Soft Skills');
+
+  const staticResumeHref = withBase('resume.pdf');
+  const downloadHref = hasBackendApi ? '/api/resume/download' : staticResumeHref;
+  const previewHref = hasBackendApi ? '/api/resume/preview' : staticResumeHref;
+  const iframeSrc = hasBackendApi
+    ? `/api/resume/preview?v=${encodeURIComponent(profile.resumeUpdatedAt || '1')}`
+    : staticResumeHref;
 
   return (
     <section
@@ -63,7 +72,8 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({ portfolio }) => {
             </div>
 
             <a
-              href="/api/resume/download"
+              href={downloadHref}
+              download={!hasBackendApi ? profile.resumeFilename || 'Rakesh_DK_Resume.pdf' : undefined}
               className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2 rounded-xl text-sm font-semibold text-white shadow-xs hover:opacity-90 whitespace-nowrap"
               style={{ backgroundColor: 'var(--accent-primary)' }}
             >
@@ -72,7 +82,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({ portfolio }) => {
             </a>
 
             <a
-              href="/api/resume/preview"
+              href={previewHref}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:border-emerald-400 whitespace-nowrap"
@@ -93,7 +103,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({ portfolio }) => {
           {viewMode === 'pdf' ? (
             <div className="bg-zinc-100 dark:bg-zinc-950 p-3 sm:p-6">
               <iframe
-                src={`/api/resume/preview?v=${encodeURIComponent(profile.resumeUpdatedAt || '1')}`}
+                src={iframeSrc}
                 title={`${profile.name} Resume PDF`}
                 className="w-full h-[680px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white"
               />

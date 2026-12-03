@@ -7,11 +7,19 @@ import { ThemeProvider } from './context/ThemeContext';
 import { DEFAULT_PORTFOLIO } from './data/defaultPortfolio';
 import type { OwnerAuthStatus, PortfolioData } from './types/portfolio';
 
-function PortfolioShell() {
-  const [route, setRoute] = useState<'public' | 'owner'>(() =>
-    typeof window !== 'undefined' && window.location.pathname.startsWith('/owner') ? 'owner' : 'public',
+function isOwnerUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.hash === '#/owner' ||
+    window.location.pathname === '/owner' ||
+    window.location.pathname.endsWith('/owner')
   );
+}
+
+function PortfolioShell() {
+  const [route, setRoute] = useState<'public' | 'owner'>(() => (isOwnerUrl() ? 'owner' : 'public'));
   const [portfolio, setPortfolio] = useState<PortfolioData>(DEFAULT_PORTFOLIO);
+  const [hasBackendApi, setHasBackendApi] = useState(true);
   const [loadingPortfolio, setLoadingPortfolio] = useState(true);
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const [authStatus, setAuthStatus] = useState<OwnerAuthStatus>({
@@ -21,31 +29,50 @@ function PortfolioShell() {
     ownerEmail: 'rakesh45khs@gmail.com',
   });
 
-  const navigate = useCallback((nextRoute: 'public' | 'owner') => {
-    setRoute(nextRoute);
-    const targetPath = nextRoute === 'owner' ? '/owner' : '/';
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState(null, '', targetPath);
-    }
-  }, []);
+  const navigate = useCallback(
+    (nextRoute: 'public' | 'owner') => {
+      setRoute(nextRoute);
+      if (!hasBackendApi || import.meta.env.BASE_URL === './') {
+        const nextHash = nextRoute === 'owner' ? '#/owner' : '#home';
+        if (window.location.hash !== nextHash) {
+          window.location.hash = nextHash;
+        }
+        return;
+      }
+      const targetPath = nextRoute === 'owner' ? '/owner' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState(null, '', targetPath);
+      }
+    },
+    [hasBackendApi],
+  );
 
   useEffect(() => {
-    const onPopState = () => {
-      setRoute(window.location.pathname.startsWith('/owner') ? 'owner' : 'public');
+    const onRouteChange = () => {
+      setRoute(isOwnerUrl() ? 'owner' : 'public');
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', onRouteChange);
+    window.addEventListener('hashchange', onRouteChange);
+    return () => {
+      window.removeEventListener('popstate', onRouteChange);
+      window.removeEventListener('hashchange', onRouteChange);
+    };
   }, []);
 
   const fetchPublicPortfolio = useCallback(async () => {
     try {
       const res = await fetch('/api/portfolio');
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as PortfolioData;
         setPortfolio(data);
+        setHasBackendApi(true);
+      } else {
+        setHasBackendApi(false);
       }
     } catch {
-      // Fallback to default seed data if offline
+      // Fallback to default seed data on static hosting (e.g. GitHub Pages)
+      setHasBackendApi(false);
     } finally {
       setLoadingPortfolio(false);
     }
@@ -56,15 +83,19 @@ function PortfolioShell() {
       const res = await fetch('/api/owner/auth-status', {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = (await res.json()) as OwnerAuthStatus;
         setAuthStatus(data);
+        setHasBackendApi(true);
         if (!data.authenticated && token) {
           setOwnerToken(null);
         }
+      } else {
+        setHasBackendApi(false);
       }
     } catch {
-      // Ignore transient error
+      setHasBackendApi(false);
     }
   }, []);
 
@@ -137,6 +168,7 @@ function PortfolioShell() {
         ) : (
           <OwnerAuthScreen
             authStatus={authStatus}
+            hasBackendApi={hasBackendApi}
             onAuthenticated={(tok) => {
               setOwnerToken(tok);
               setAuthStatus((prev) => ({ ...prev, authenticated: true, setupRequired: false }));
@@ -147,6 +179,7 @@ function PortfolioShell() {
       ) : (
         <PublicPortfolio
           portfolio={portfolio}
+          hasBackendApi={hasBackendApi}
           isAuthenticatedOwner={Boolean(ownerToken && authStatus.authenticated)}
           onOpenOwner={() => navigate('owner')}
         />

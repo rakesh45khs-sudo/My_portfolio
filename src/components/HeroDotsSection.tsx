@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { withBase } from '../utils/url';
 import {
   createPortraitDotsExperience,
   type EnginePhase,
@@ -20,8 +21,8 @@ export const HeroDotsSection: React.FC = () => {
     if (!el) return;
 
     const controller = createPortraitDotsExperience(el, {
-      dotsUrl: '/dots.bin',
-      photoUrl: '/photo-cutout.png',
+      dotsUrl: withBase('dots.bin'),
+      photoUrl: withBase('photo-cutout.png'),
       bannerText: 'DEVELOPER',
       onProgress: (pct) => setProgress(pct),
       onPhaseChange: (nextPhase) => setPhase(nextPhase),

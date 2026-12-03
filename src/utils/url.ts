@@ -1,8 +1,19 @@
+export function withBase(assetPath: string): string {
+  const base = import.meta.env.BASE_URL || '/';
+  const cleanAsset = assetPath.replace(/^\/+/, '');
+  return base.endsWith('/') ? `${base}${cleanAsset}` : `${base}/${cleanAsset}`;
+}
+
 export function isSafeLink(url: string | undefined | null): boolean {
   if (!url || typeof url !== 'string') return false;
   const trimmed = url.trim();
   if (!trimmed) return false;
-  if (trimmed.startsWith('/api/') || trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) {
+  if (
+    trimmed.startsWith('/api/') ||
+    trimmed.startsWith('/src/assets/') ||
+    trimmed.startsWith('/assets/') ||
+    trimmed.startsWith('./')
+  ) {
     return true;
   }
   try {
